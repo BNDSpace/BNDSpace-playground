@@ -5,12 +5,12 @@ const GRAVITY = 13;
 const HOP = 3.7;
 
 const RADII = [2.85, 4.45, 5.95];
-const FIRST_ANGLE = 2.55;
+const FIRST_ANGLE = 2.2;
 
 export type Orbits = ReturnType<typeof createOrbits>;
 
-/** Planets in order from the sun, spread evenly around it. */
-export function createOrbits(count: number, portrait: boolean) {
+/** Planets in order from the sun, spread evenly around it and already `turned` radians along. */
+export function createOrbits(count: number, portrait: boolean, turned = 0) {
   const few = count <= RADII.length;
   const radius = few
     ? RADII.slice(0, count)
@@ -18,7 +18,6 @@ export function createOrbits(count: number, portrait: boolean) {
   const size = (few ? 1.06 : 0.76) * (portrait ? 1.17 : 1);
   const height = radius.map(() => 0);
   const speed = radius.map(() => 0);
-  let turned = 0;
 
   return {
     radius,

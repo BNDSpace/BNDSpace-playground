@@ -12,6 +12,7 @@ const server = (port: number, env: Record<string, string>) => ({
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
+  timeout: 20_000,
   forbidOnly: !!process.env.CI,
   // Software drawing takes every core it can get.
   workers: process.env.CI ? 2 : 4,

@@ -96,11 +96,22 @@ button {
   background: var(--sand) var(--still-wide) center / cover;
 }
 
+#scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: opacity 400ms ease;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
 /* Header */
 
 header {
   position: fixed;
-  z-index: 3;
+  z-index: 30;
   inset: 0 0 auto;
   display: flex;
   justify-content: space-between;
@@ -210,7 +221,7 @@ h1 img {
 
 #notice {
   position: fixed;
-  z-index: 3;
+  z-index: 30;
   top: calc(max(26px, env(safe-area-inset-top)) + 56px);
   left: 50%;
   translate: -50% 0;
@@ -223,18 +234,71 @@ h1 img {
   background: var(--button);
 }
 
+/* Planets: invisible links that follow the drawn ones */
+
+#scene {
+  /* Dragging draws. Zooming the page still works. */
+  touch-action: pinch-zoom;
+}
+
+.planet,
+#sun {
+  position: fixed;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+#sun {
+  z-index: 10;
+}
+
+.planet span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.35;
+  text-shadow:
+    0 0 2px var(--halo),
+    0 0 4px var(--halo),
+    0 0 4px var(--halo),
+    0 0 8px var(--halo),
+    0 0 16px var(--halo);
+}
+
+.planet.up span {
+  top: auto;
+  bottom: 100%;
+}
+
+.planet b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.planet small {
+  font-size: 14px;
+}
+
 /* Hint and app buttons */
 
 #hint {
   position: fixed;
-  z-index: 3;
+  z-index: 30;
   left: 0;
   right: 0;
   bottom: calc(124px + env(safe-area-inset-bottom));
   margin: 0;
   padding: 0 20px;
   text-align: center;
-  text-wrap: balance;
+  white-space: pre-line;
   text-shadow:
     0 0 6px var(--halo),
     0 0 14px var(--halo);
@@ -248,7 +312,7 @@ h1 img {
 
 #dock {
   position: fixed;
-  z-index: 3;
+  z-index: 30;
   left: 0;
   right: 0;
   bottom: calc(20px + env(safe-area-inset-bottom));
@@ -291,6 +355,25 @@ h1 img {
   font-size: 13px;
 }
 
+/* With a mouse, planets are the links and the hint moves to the corner. */
+@media not (pointer: coarse) {
+  [data-mode="live"] #dock {
+    display: none;
+  }
+
+  [data-mode="live"] #hint {
+    bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+
+  @media (min-aspect-ratio: 4/5) {
+    [data-mode="live"] #hint {
+      right: auto;
+      padding: 0 0 0 36px;
+      text-align: left;
+    }
+  }
+}
+
 .tools a:active,
 .tools button:active,
 #dock a:active {
@@ -313,6 +396,14 @@ h1 img {
   #hint {
     font-size: 14px;
   }
+
+  .planet b {
+    font-size: 15px;
+  }
+
+  .planet small {
+    display: none;
+  }
 }
 
 @media (min-aspect-ratio: 4/5) {
@@ -330,8 +421,13 @@ h1 img {
     height: 28px;
   }
 
-  #hint {
+  #hint,
+  .planet small {
     display: none;
+  }
+
+  .planet b {
+    font-size: 14px;
   }
 }
 

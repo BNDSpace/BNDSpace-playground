@@ -12,11 +12,14 @@
     "e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.8",
+    "@types/pngjs": "^6.0.5",
     "eslint": "^9.39.4",
     "globals": "^16.5.0",
+    "pngjs": "^7.0.0",
     "prettier": "^3.10.3",
     "typescript": "~5.8.2",
     "typescript-eslint": "^8.77.0",
