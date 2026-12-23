@@ -67,8 +67,8 @@ func TestSessionRefusesForgery(t *testing.T) {
 	s.setCookie(attempt, attemptCookie, 600, session{Subject: "sub-1", Name: "x", Expires: time.Now().Add(time.Hour).Unix()})
 
 	for name, value := range map[string]string{
-		"changed payload":          "A" + payload[1:] + "." + signature,
-		"changed signature":        payload + ".A" + signature[1:],
+		"changed payload":          swapFirst(payload) + "." + signature,
+		"changed signature":        payload + "." + swapFirst(signature),
 		"no signature":             payload,
 		"empty signature":          payload + ".",
 		"another key":              signedIn(other).Value,
@@ -81,6 +81,27 @@ func TestSessionRefusesForgery(t *testing.T) {
 		if _, ok := s.User(requestWith(&http.Cookie{Name: sessionCookie, Value: value})); ok {
 			t.Errorf("%s: accepted", name)
 		}
+	}
+}
+
+func swapFirst(s string) string {
+	if s[0] == 'A' {
+		return "B" + s[1:]
+	}
+	return "A" + s[1:]
+}
+
+func TestSessionBelongsToOneIssuerAndClient(t *testing.T) {
+	c := signedIn(newService(t, "https://auth.example"))
+	if _, ok := newService(t, "https://other.example").User(requestWith(c)); ok {
+		t.Error("accepted under another issuer")
+	}
+	other, err := New(Config{Issuer: "https://auth.example", ClientID: "other", ClientSecret: "secret", Origin: "https://play.example", Key: testKey})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := other.User(requestWith(c)); ok {
+		t.Error("accepted under another client")
 	}
 }
 

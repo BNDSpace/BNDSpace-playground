@@ -13,8 +13,9 @@ You need Go 1.27 and Node.js 22.18 or later.
 
 ```sh
 make run     # http://localhost:8080
-make test    # everything CI checks
-make image   # the container, listening on 8080
+make test    # what CI checks, except the npm audit, Semgrep and the image
+make image   # builds the container
+docker run --rm -p 8080:8080 bndspace-playground
 ```
 
 ## Add an app
@@ -40,7 +41,8 @@ Then set all of these. Each can be read from a file by adding `_FILE` to its nam
 | `SESSION_KEY` | At least 32 random characters. Changing it signs everyone out. |
 
 With none of them set, there is no sign-in button. Browsers accept the sign-in
-cookies over HTTPS only, except on `localhost`, where Safari refuses them too.
+cookies over HTTPS only, except on this computer (`http://127.0.0.1:8080`), where
+Safari refuses them too.
 
 `ADDR` is the address to listen on, and `DIST_DIR` is where the built page is.
 `GET /healthz` answers when the server is up.

@@ -239,6 +239,39 @@ func TestCallbackRefuses(t *testing.T) {
 	}
 }
 
+func TestStrayCallbackKeepsTheAttempt(t *testing.T) {
+	i := newIssuer(t)
+	s := newService(t, i.URL)
+	attempt, q := i.begin(t, s)
+	if c := find(finish(s, "code=good&state=older", attempt), attemptCookie); c != nil {
+		t.Errorf("an older tab's return cleared the attempt: %+v", c)
+	}
+	res := finish(s, "code=good&state="+q.Get("state"), attempt)
+	if find(res, sessionCookie) == nil {
+		t.Error("the current attempt no longer works")
+	}
+}
+
+func TestCallbackWhileAuthIsSilent(t *testing.T) {
+	i := newIssuer(t)
+	s := newService(t, i.URL)
+	attempt, q := i.begin(t, s)
+	release := make(chan struct{})
+	silent := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
+	defer silent.Close()
+	defer close(release)
+	http.DefaultTransport.(*http.Transport).CloseIdleConnections()
+	i.Config.Handler = silent.Config.Handler
+	began := time.Now()
+	res := finish(s, "code=good&state="+q.Get("state"), attempt)
+	if got := res.Header.Get("Location"); got != "/?notice=signin-failed" {
+		t.Errorf("sent to %q", got)
+	}
+	if took := time.Since(began); took > 3*time.Second {
+		t.Errorf("took %v", took)
+	}
+}
+
 func TestSignOut(t *testing.T) {
 	s := newService(t, "https://auth.example")
 	w := httptest.NewRecorder()
@@ -246,6 +279,9 @@ func TestSignOut(t *testing.T) {
 	c := find(w.Result(), sessionCookie)
 	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" || c == nil || c.MaxAge >= 0 {
 		t.Errorf("status %d to %q, cookie %+v", w.Code, w.Header().Get("Location"), c)
+	}
+	if c := find(w.Result(), attemptCookie); c == nil || c.MaxAge >= 0 {
+		t.Error("a sign-in begun in another tab could still finish")
 	}
 	if got := s.AccountURL(); got != "https://auth.example/account" {
 		t.Error(fmt.Sprint("account ", got))

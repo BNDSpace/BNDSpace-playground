@@ -191,7 +191,10 @@ func TestSignedIn(t *testing.T) {
 	s.SetSession(w, signin.User{Subject: "1", Name: "<b>小明"})
 	c := w.Result().Cookies()[0]
 	h := testServerSignIn(t, s)
-	_, body := get(t, h, "/", "Cookie", c.Name+"="+c.Value)
+	res, body := get(t, h, "/", "Cookie", c.Name+"="+c.Value)
+	if got := res.Header.Get("Cache-Control"); got != "no-store" {
+		t.Errorf("a page with a username may be kept: Cache-Control %q", got)
+	}
 	contains(t, body, "&lt;b&gt;小明", `href="https://auth.example/account"`, `method="post" action="/signout"`)
 	if strings.Contains(body, `href="/signin"`) || strings.Contains(body, "<b>小明") {
 		t.Error("wrong header for a signed-in visitor")

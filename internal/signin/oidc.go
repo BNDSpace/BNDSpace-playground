@@ -49,6 +49,8 @@ func (s *Service) ready(ctx context.Context) error {
 }
 
 func (s *Service) discover(ctx context.Context) (*oidc.Provider, *oauth2.Config, error) {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
 	provider, err := oidc.NewProvider(ctx, s.Issuer)
 	if err != nil {
 		return nil, nil, err
@@ -84,7 +86,6 @@ func (s *Service) Start(w http.ResponseWriter, r *http.Request) {
 
 // Callback receives the visitor back from Auth.
 func (s *Service) Callback(w http.ResponseWriter, r *http.Request) {
-	clearCookie(w, attemptCookie)
 	var a attempt
 	if !s.readCookie(r, attemptCookie, &a) || s.now().Unix() >= a.Expires ||
 		subtle.ConstantTimeCompare([]byte(r.FormValue("state")), []byte(a.State)) != 1 {
@@ -92,6 +93,8 @@ func (s *Service) Callback(w http.ResponseWriter, r *http.Request) {
 		back(w, r, NoticeFailed)
 		return
 	}
+	// Not before: an older tab's return must not end the newer attempt.
+	clearCookie(w, attemptCookie)
 	if code := r.FormValue("error"); code != "" {
 		if code == "access_denied" {
 			back(w, r, NoticeCancelled)
@@ -151,9 +154,11 @@ func (s *Service) exchange(ctx context.Context, code string, a attempt) (User, e
 	return User{Subject: id.Subject, Name: claims.Name}, nil
 }
 
-// SignOut ends the playground session only.
+// SignOut ends the playground session, and any sign-in begun in another tab. The
+// Auth session stays.
 func (s *Service) SignOut(w http.ResponseWriter, r *http.Request) {
 	clearCookie(w, sessionCookie)
+	clearCookie(w, attemptCookie)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 

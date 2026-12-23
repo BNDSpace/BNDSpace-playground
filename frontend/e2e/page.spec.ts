@@ -8,7 +8,7 @@ export const sessionCookie = (name: string) => {
   const value = { Subject: "1", Name: name, Expires: Math.floor(Date.now() / 1000) + 3600 };
   const payload = Buffer.from(JSON.stringify(value)).toString("base64url");
   const signature = createHmac("sha256", SESSION_KEY)
-    .update(`__Host-session.${payload}`)
+    .update(`"__Host-session" "http://127.0.0.1:1" "test" "${payload}"`)
     .digest("base64url");
   return `__Host-session=${payload}.${signature}`;
 };

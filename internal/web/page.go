@@ -74,8 +74,12 @@ func lobby(c Config) (http.HandlerFunc, error) {
 		}
 		h := w.Header()
 		h.Set("Content-Type", "text/html; charset=utf-8")
-		// Not no-store: that would stop browsers keeping the page for Back.
+		// no-store stops browsers keeping the page for Back, so use it only when the
+		// page has a username, which must be gone after signing out.
 		h.Set("Cache-Control", "private, no-cache")
+		if p.User != "" {
+			h.Set("Cache-Control", "no-store")
+		}
 		h.Set("Vary", "Cookie, Accept-Language")
 		_, _ = b.WriteTo(w)
 	}, nil

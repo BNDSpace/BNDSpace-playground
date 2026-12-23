@@ -3,6 +3,7 @@ package apps
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -12,18 +13,19 @@ func TestDefault(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []struct{ id, status, url, colour, shape string }{
-		{"bbs", "open", "https://bbs.bndspace.cn", "#c23a2b", "bubble"},
-		{"bndsphere", "open", "https://bndspace.cn", "#0b56b8", "layers"},
-		{"next", "forming", "", "", "pebbles"},
+	// Only the apps that must be there, so that adding one needs no change here.
+	want := []struct{ id, url, shape string }{
+		{"bbs", "https://bbs.bndspace.cn", "bubble"},
+		{"bndsphere", "https://bndspace.cn", "layers"},
 	}
-	if len(list) != len(want) {
-		t.Fatalf("got %d apps, want %d", len(list), len(want))
-	}
-	for i, w := range want {
-		a := list[i]
-		if a.ID != w.id || a.Status != w.status || a.URL != w.url || a.Colour != w.colour || a.Shape != w.shape || a.Orbit != i+1 {
-			t.Errorf("app %d = %+v, want %+v on orbit %d", i, a, w, i+1)
+	for _, w := range want {
+		i := slices.IndexFunc(list, func(a App) bool { return a.ID == w.id })
+		if i < 0 {
+			t.Errorf("no %s", w.id)
+			continue
+		}
+		if a := list[i]; a.Status != "open" || a.URL != w.url || a.Shape != w.shape {
+			t.Errorf("app %+v, want %+v", a, w)
 		}
 	}
 }

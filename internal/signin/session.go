@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -95,10 +96,11 @@ func (s *Service) readCookie(r *http.Request, name string, v any) bool {
 	return err == nil && json.Unmarshal(b, v) == nil
 }
 
-// sign covers the cookie's name, so one cookie can't be passed off as another.
+// sign also covers the cookie's name, so one can't be passed off as another, and
+// whose sign-in it is, because a subject means nothing at another issuer.
 func (s *Service) sign(name, payload string) string {
 	m := hmac.New(sha256.New, s.key)
-	m.Write([]byte(name + "." + payload))
+	fmt.Fprintf(m, "%q %q %q %q", name, s.Issuer, s.ClientID, payload)
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
 
