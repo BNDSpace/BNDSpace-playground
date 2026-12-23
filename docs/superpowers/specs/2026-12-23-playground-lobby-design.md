@@ -82,12 +82,12 @@ Portrait screens get their own framing: the view is from higher up and the
 scene sits in the upper part of the screen. Planet labels show the name only.
 
 Planets drift, so they are poor touch targets. On every touch-first device, in
-either direction and including tablets, each open app also has a fixed button
-at the bottom. Two fit across a phone, and the row scrolls sideways when there
-are more. The buttons and the planets do the same thing.
+either direction and including tablets, each open app also has a fixed button.
+Upright, they sit in a row at the bottom: two fit across a phone, and the row
+scrolls sideways when there are more. On wide screens they stack in the bottom
+right corner, beside the title. The buttons and the planets do the same thing.
 
-Phones on their side use the desktop view without the hint text, with the scene
-raised so the buttons don't cover the title. The mockup does not show this yet.
+Phones on their side use the desktop view without the hint text.
 
 ## Speed and battery
 

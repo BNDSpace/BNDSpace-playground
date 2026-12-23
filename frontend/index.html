@@ -20,7 +20,12 @@
         <a href="/?lang={{.OtherLang}}" lang="{{.OtherLang}}" hreflang="{{.OtherLang}}"
           >{{.T.otherLanguage}}</a
         >
-        <button id="theme" type="button" hidden>{{.T.switchTheme}}</button>
+        <button id="theme" type="button" aria-label="{{.T.switchTheme}}" hidden>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
+          </svg>
+        </button>
         {{if .User}}
         <details id="user">
           <summary>{{.User}}</summary>

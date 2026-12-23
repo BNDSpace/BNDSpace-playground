@@ -41,36 +41,30 @@ test("pointing at a planet makes it hop and holds the orbits", async ({ page }) 
     .toBeGreaterThan(3);
 });
 
-test("a click flies to the planet and opens the app in this tab", async ({ page }) => {
+test("a click opens the app in this tab within a second or so", async ({ page }) => {
   await live(page);
-  const before = await centre(page, '.planet[data-id="bndsphere"]');
   const began = Date.now();
   await planet(page, "bndsphere").click({ force: true });
-  await expect
-    .poll(async () => (await centre(page, '.planet[data-id="bndsphere"]')).size, {
-      intervals: [50],
-    })
-    .toBeGreaterThan(before.size * 1.2);
   await page.waitForURL("https://bndspace.cn/");
   expect(Date.now() - began).toBeLessThan(2500); // 0.7 s of flight, plus slow drawing
 });
 
-test("the keyboard opens an app without a flight", async ({ page }) => {
-  await live(page);
-  await planet(page, "bbs").focus();
-  const before = await centre(page, '.planet[data-id="bbs"]');
-  await page.evaluate(() =>
-    addEventListener("pagehide", () => {
-      const box = document.querySelector('.planet[data-id="bbs"]')!.getBoundingClientRect();
-      sessionStorage.setItem("size", String(box.width));
-    }),
-  );
-  await page.keyboard.press("Enter");
-  await page.waitForURL("https://bbs.bndspace.cn/");
-  await page.goBack();
-  const size = Number(await page.evaluate(() => sessionStorage.getItem("size")));
-  expect(size).toBeLessThan(before.size * 1.2);
-});
+for (const key of [false, true]) {
+  test(key ? "the keyboard skips the flight" : "a click flies to the planet", async ({ page }) => {
+    // "No content" leaves the lobby on screen to be looked at.
+    await page.route("https://bndspace.cn/", (route) => route.fulfill({ status: 204 }));
+    await live(page);
+    const before = await centre(page, '.planet[data-id="bndsphere"]');
+    const asked = page.waitForRequest("https://bndspace.cn/");
+    if (key) await planet(page, "bndsphere").press("Enter", { noWaitAfter: true });
+    else await planet(page, "bndsphere").click({ force: true, noWaitAfter: true });
+    await asked;
+    await page.waitForTimeout(500);
+    const { size } = await centre(page, '.planet[data-id="bndsphere"]');
+    if (key) expect(size).toBeLessThan(before.size * 1.2);
+    else expect(size).toBeGreaterThan(before.size * 2);
+  });
+}
 
 test("a modified click opens a new tab and leaves this one alone", async ({ page, context }) => {
   await live(page);
@@ -132,21 +126,38 @@ for (const cached of [true, false]) {
 
 test("a stroke in the sand shows, then fades", async ({ page }) => {
   await page.clock.install();
+  // Turned so that no planet's shadow crosses the corner.
+  await page.addInitScript(() =>
+    Object.assign(window, { testing: { quality: 0.3, turned: -1.35 } }),
+  );
   await live(page);
+  // Averages 8 by 8 blocks, because the fine rake lines shimmer by themselves.
+  const blocks = (data: number[]) => {
+    const sums = new Array<number>(40).fill(0);
+    data.forEach((value, i) => {
+      if (i % 4 === 3) return;
+      const x = Math.floor(((i >> 2) % 64) / 8);
+      const y = Math.floor((i >> 8) / 8);
+      sums[y * 8 + x]! += value / (64 * 3);
+    });
+    return sums;
+  };
   const difference = (a: number[], b: number[]) =>
-    a.reduce((worst, value, i) => Math.max(worst, Math.abs(value - b[i]!)), 0);
+    Math.max(...blocks(a).map((value, i) => Math.abs(value - blocks(b)[i]!)));
   // Far from any planet, whose own movement would also change the picture.
-  const corner = (data: number[]) => data.filter((_, i) => i >= 4 * 64 * 30 && (i / 4) % 64 < 9);
-  const read = async () => corner(await pixels(page));
+  const read = () => pixels(page, [0, 0.76, 0.15, 0.24]);
+  // The camera leans towards the pointer, so let it settle where the stroke starts and ends.
+  await page.mouse.move(60, 440);
+  await page.waitForTimeout(1500);
   const clean = await read();
-  await page.mouse.move(20, 400);
   await page.mouse.down();
-  await page.mouse.move(100, 480, { steps: 12 });
+  await page.mouse.move(100, 480, { steps: 8 });
+  await page.mouse.move(60, 440, { steps: 8 });
   await page.mouse.up();
   const marked = await read();
-  expect(difference(clean, marked)).toBeGreaterThan(25);
+  expect(difference(clean, marked)).toBeGreaterThan(6);
   await page.clock.fastForward(25_000);
-  expect(difference(clean, await read())).toBeLessThan(difference(clean, marked) / 2);
+  expect(difference(clean, await read())).toBeLessThan(2);
 });
 
 test.describe("day and night", () => {
@@ -231,6 +242,10 @@ test("without touch, planets are the links", async ({ page }) => {
 });
 
 test("labels stay on the page and move above planets at the front", async ({ page }) => {
+  // Turned so that one planet is right at the front.
+  await page.addInitScript(() =>
+    Object.assign(window, { testing: { quality: 0.3, turned: 1.68 } }),
+  );
   await page.goto("http://127.0.0.1:4182/");
   await expect(page.locator("html")).toHaveAttribute("data-mode", "live");
   const places = await page.locator(".planet").evaluateAll((all) =>

@@ -58,7 +58,8 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
     if (!orbits || portrait !== wasPortrait)
       orbits = createOrbits(planets.length, portrait, testing?.turned);
 
-    const covering = (portrait ? [dock, hint] : [dock]).filter(visible);
+    // On wide screens they sit in the corners and cover nothing that matters.
+    const covering = (portrait ? [dock, hint] : []).filter(visible);
     const top = Math.min(height, ...covering.map((e) => e.getBoundingClientRect().top));
     view = { width, height, dock: height - top };
 
@@ -166,6 +167,10 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
     flight = { planet: i, began: performance.now(), timer };
   }
 
+  // Before anything listens, so that a scene that can't draw leaves nothing behind.
+  measure();
+  draw(last);
+
   planets.forEach((planet, i) => {
     planet.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && point(i), listen);
     planet.addEventListener("pointerleave", () => point(-1), listen);
@@ -216,8 +221,6 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
   touch.addEventListener("change", () => (stale = true), listen);
   const quiet = onChange(wake);
 
-  measure();
-  draw(last);
   request = requestAnimationFrame(frame);
 
   return () => {

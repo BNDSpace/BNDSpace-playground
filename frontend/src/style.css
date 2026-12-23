@@ -166,6 +166,10 @@ h1 img {
   transition: transform var(--press);
 }
 
+#theme svg {
+  display: block;
+}
+
 .tools .primary,
 #user summary {
   padding: 9px 20px;
@@ -355,7 +359,7 @@ h1 img {
   font-size: 13px;
 }
 
-/* With a mouse, planets are the links and the hint moves to the corner. */
+/* With a mouse, the planets themselves are the links. */
 @media not (pointer: coarse) {
   [data-mode="live"] #dock {
     display: none;
@@ -363,14 +367,6 @@ h1 img {
 
   [data-mode="live"] #hint {
     bottom: calc(28px + env(safe-area-inset-bottom));
-  }
-
-  @media (min-aspect-ratio: 4/5) {
-    [data-mode="live"] #hint {
-      right: auto;
-      padding: 0 0 0 36px;
-      text-align: left;
-    }
   }
 }
 
@@ -380,7 +376,7 @@ h1 img {
   transform: scale(0.97);
 }
 
-@media (max-aspect-ratio: 4/5) {
+@media not (min-aspect-ratio: 4/5) {
   #scene {
     background-image: var(--still-tall);
   }
@@ -406,9 +402,31 @@ h1 img {
   }
 }
 
+/* Wide: the title fills the bottom middle, so text and buttons take the corners. */
 @media (min-aspect-ratio: 4/5) {
+  #hint {
+    right: auto;
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    padding: 0 0 0 max(36px, env(safe-area-inset-left));
+    text-align: left;
+  }
+
+  #dock {
+    left: auto;
+    flex-direction: column;
+    max-height: calc(100% - 110px);
+    padding-right: max(24px, env(safe-area-inset-right));
+    overflow: hidden auto;
+  }
+
   #dock a {
-    flex: 0 0 220px;
+    flex: none;
+    width: 180px;
+  }
+
+  #dock a:first-child,
+  #dock a:last-child {
+    margin: 0;
   }
 }
 

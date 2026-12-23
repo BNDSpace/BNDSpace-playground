@@ -10,6 +10,7 @@ const root = document.documentElement;
 const find = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let stop: (() => void) | null = null;
+let restarts = 1; // after losing the graphics connection
 
 function show(mode: "live" | "still") {
   const focused = document.activeElement as HTMLElement | null;
@@ -27,9 +28,9 @@ function show(mode: "live" | "still") {
 }
 
 function showStill() {
+  find("#scene").replaceChildren();
   stop?.();
   stop = null;
-  find("#scene").replaceChildren();
   show("still");
 }
 
@@ -39,23 +40,32 @@ async function showLive() {
     (planet) => planet.dataset.shape!,
   );
   const renderer = await createRenderer(canvas, shapes);
-  if (!renderer) return;
+  if (!renderer || lessMotion.matches) return;
+  canvas.addEventListener("webglcontextlost", () => {
+    if (find("#scene").firstChild !== canvas) return; // we ended it ourselves
+    showStill();
+    if (restarts-- > 0) setTimeout(tryLive, 1000);
+  });
   find("#scene").replaceChildren(canvas);
   show("live");
   stop = startLobby(renderer, showStill);
 }
 
+function tryLive() {
+  showLive().catch((error: unknown) => {
+    console.warn("The live scene stopped.", error);
+    showStill();
+  });
+}
+
 find("#theme").addEventListener("click", toggle);
 find("#theme").hidden = false;
+
+lessMotion.addEventListener("change", () => lessMotion.matches && stop && showStill());
 
 const device = {
   webgl2: "WebGL2RenderingContext" in window,
   reducedMotion: lessMotion.matches,
   saveData: (navigator as { connection?: { saveData?: boolean } }).connection?.saveData ?? false,
 };
-if (liveAllowed(device)) {
-  showLive().catch((error: unknown) => {
-    console.warn("The live scene stopped.", error);
-    showStill();
-  });
-}
+if (liveAllowed(device)) tryLive();
