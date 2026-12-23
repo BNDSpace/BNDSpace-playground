@@ -53,13 +53,13 @@ const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [
 /** `lean` moves the camera slightly with the pointer, -1 to 1 each way. */
 export function frameCamera(view: View, flight: Flight | null, lean = { x: 0, y: 0 }): Camera {
   // Frame the scene for the space above the buttons, then raise it into place.
-  const clear = view.height - view.dock;
+  const clear = Math.max(view.height - view.dock, view.height * 0.3);
   const aspect = view.width / clear;
   const t = flight?.t ?? 0;
   let pos: Vec3;
   let look: Vec3;
   if (isPortrait(view)) {
-    const far = Math.max(0.96, 0.505 / aspect);
+    const far = Math.max(0.96, 0.56 / aspect);
     pos = [0, 27 * far, 13.5 * far];
     look = [0, 0, 0.7];
   } else {
@@ -81,7 +81,7 @@ export function frameCamera(view: View, flight: Flight | null, lean = { x: 0, y:
     up: cross(right, forward),
     forward,
     fov: docked + (FOV - docked) * t,
-    shiftY: (view.dock / view.height) * (1 - t),
+    shiftY: (1 - clear / view.height) * (1 - t),
   };
 }
 

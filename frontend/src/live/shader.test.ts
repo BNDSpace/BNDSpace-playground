@@ -5,6 +5,13 @@ import type { Shape } from "./shapes.ts";
 
 const count = (text: string, part: string) => text.split(part).length - 1;
 
+test("no power of a possibly negative number, which some phones turn into black rings", () => {
+  const source = fragmentSource(["bubble", "layers", "pebbles"]);
+  const bases = [...source.matchAll(/pow\((.*)$/gm)].map((match) => match[1]!);
+  assert.ok(bases.length > 0);
+  for (const base of bases) assert.match(base, /^(max\(|clamp\(|hash\(|f, \.9)/);
+});
+
 test("the shader has room for exactly the planets in use, and only their shapes", () => {
   const cases: [Shape[], string[], string[]][] = [
     [["layers"], ["layers"], ["bubble", "pebbles"]],

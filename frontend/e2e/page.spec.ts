@@ -56,16 +56,40 @@ test.describe("signed in with the longest username", () => {
     extraHTTPHeaders: { Cookie: sessionCookie("长".repeat(32)) },
   });
 
-  test("fits a narrow phone", async ({ page }) => {
-    await page.goto("/");
-    const name = page.locator("#user summary");
-    await expect(name).toBeInViewport({ ratio: 1 });
-    const logo = (await page.locator("h1 img").boundingBox())!;
-    const tools = (await page.locator(".tools").boundingBox())!;
-    expect(tools.x).toBeGreaterThanOrEqual(logo.x + logo.width);
-    await name.click();
-    await expect(page.getByRole("button", { name: "退出登录" })).toBeInViewport({ ratio: 1 });
+  for (const reducedMotion of ["reduce", "no-preference"] as const) {
+    test(`fits a narrow phone, with motion: ${reducedMotion}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/");
+      if (reducedMotion === "reduce")
+        await expect(page.locator("#theme")).toBeInViewport({ ratio: 1 });
+      const name = page.locator("#user summary");
+      await expect(name).toBeInViewport({ ratio: 1 });
+      const logo = (await page.locator("h1 img").boundingBox())!;
+      const tools = (await page.locator(".tools").boundingBox())!;
+      expect(tools.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+      expect((await name.boundingBox())!.width).toBeGreaterThan(50);
+      await name.click();
+      await expect(page.getByRole("button", { name: "退出登录" })).toBeInViewport({ ratio: 1 });
+    });
+  }
+});
+
+test("the sign-in button fits a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const lang of ["zh-CN", "en"]) {
+    await page.goto(`/?lang=${lang}`);
+    await expect(page.locator(".primary")).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("the stylesheet avoids what phones from 2021 don't know", async ({ page }) => {
+  await page.goto("/");
+  const css = await page.evaluate(async () => {
+    const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')];
+    return (await Promise.all(links.map(async (l) => (await fetch(l.href)).text()))).join("");
   });
+  expect(css).not.toMatch(/@media not|[;{](translate|scale|rotate):|\(width[<>]/);
 });
 
 test("an unreachable Auth leaves the visitor in the lobby", async ({ page }) => {

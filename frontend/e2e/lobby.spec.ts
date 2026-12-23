@@ -2,6 +2,17 @@ import { chromium, expect, test, type Page } from "@playwright/test";
 import { pixels } from "./pixels.ts";
 
 const planet = (page: Page, id: string) => page.locator(`.planet[data-id="${id}"]`);
+// Averages 8 by 8 blocks, because the fine rake lines shimmer by themselves.
+const blocks = (data: number[]) => {
+  const sums = new Array<number>(40).fill(0);
+  data.forEach((value, i) => {
+    if (i % 4 === 3) return;
+    const x = Math.floor(((i >> 2) % 64) / 8);
+    const y = Math.floor((i >> 8) / 8);
+    sums[y * 8 + x]! += value / (64 * 3);
+  });
+  return sums;
+};
 const live = async (page: Page, address = "/") => {
   await page.goto(address);
   await expect(page.locator("html")).toHaveAttribute("data-mode", "live");
@@ -20,25 +31,84 @@ test.beforeEach(async ({ context }) => {
   );
 });
 
-test("pointing at a planet makes it hop and holds the orbits", async ({ page }) => {
+/** How far the picture around a planet's top changes from now on, at most. */
+async function hopSize(page: Page, id: string, act: () => Promise<unknown>) {
+  const box = (await planet(page, id).boundingBox())!;
+  const area: [number, number, number, number] = [
+    box.x / 800,
+    (box.y - box.height * 0.45) / 500,
+    box.width / 800,
+    box.height / 1000,
+  ];
+  const before = blocks(await pixels(page, area));
+  await act();
+  let most = 0;
+  for (let i = 0; i < 12; i++) {
+    const now = blocks(await pixels(page, area));
+    most = Math.max(most, ...now.map((value, k) => Math.abs(value - before[k]!)));
+  }
+  return most;
+}
+
+for (const id of ["bbs", "next"]) {
+  test(`pointing at, tabbing to or pressing a planet makes it hop: ${id}`, async ({ page }) => {
+    await live(page);
+    const { x, y } = await centre(page, `.planet[data-id="${id}"]`);
+    expect(await hopSize(page, id, async () => {})).toBeLessThan(5);
+    expect(await hopSize(page, id, () => page.mouse.move(x, y))).toBeGreaterThan(8);
+    await page.waitForTimeout(1200);
+    if (id === "next") {
+      expect(await hopSize(page, id, () => page.mouse.click(x, y))).toBeGreaterThan(8);
+      expect(new URL(page.url()).pathname).toBe("/");
+      await page.waitForTimeout(1200);
+    }
+    await page.mouse.move(5, 250);
+    const tab = async () => {
+      await page.locator("#planets").evaluate((nav, id) => {
+        const all = [...nav.querySelectorAll<HTMLElement>(".planet")];
+        all[(all.findIndex((e) => e.dataset.id === id) + all.length - 1) % all.length]!.focus();
+      }, id);
+      if (id === "bbs") await planet(page, id).focus();
+      else await page.keyboard.press("Tab");
+    };
+    await page.keyboard.press("Tab"); // the browser now knows a keyboard is in use
+    expect(await hopSize(page, id, tab)).toBeGreaterThan(8);
+  });
+}
+
+test("the link stays under the pointer while its planet hops", async ({ page }) => {
   await live(page);
-  const rest = await centre(page, '.planet[data-id="bbs"]');
-  await page.mouse.move(rest.x, rest.y);
-  await expect
-    .poll(async () => (await centre(page, '.planet[data-id="bbs"]')).y)
-    .toBeLessThan(rest.y - 5);
+  const label = (await planet(page, "bndsphere").locator("span").boundingBox())!;
+  await page.mouse.move(label.x + label.width / 2, label.y + label.height - 3);
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(80);
+    expect(await planet(page, "bndsphere").evaluate((e) => e.matches(":hover"))).toBe(true);
+  }
+});
+
+test("pointing at a planet holds the orbits", async ({ page }) => {
+  await live(page);
+  const at = () => centre(page, '.planet[data-id="bndsphere"]');
+  const bbs = await centre(page, '.planet[data-id="bbs"]');
+  await page.mouse.move(bbs.x, bbs.y);
   await page.waitForTimeout(1500);
-  const held = await centre(page, '.planet[data-id="bndsphere"]');
+  const held = await at();
   await page.waitForTimeout(1500);
-  const still = await centre(page, '.planet[data-id="bndsphere"]');
+  const still = await at();
   expect(Math.hypot(still.x - held.x, still.y - held.y)).toBeLessThan(1.5);
   await page.mouse.move(5, 250);
   await expect
-    .poll(async () => {
-      const now = await centre(page, '.planet[data-id="bndsphere"]');
-      return Math.hypot(now.x - still.x, now.y - still.y);
-    })
+    .poll(async () => Math.hypot((await at()).x - still.x, (await at()).y - still.y))
     .toBeGreaterThan(3);
+});
+
+test("choosing something else during a flight wins", async ({ page }) => {
+  await live(page);
+  await planet(page, "bndsphere").click({ force: true });
+  await page.getByRole("link", { name: "English" }).click();
+  await page.waitForTimeout(1200);
+  expect(new URL(page.url()).pathname).toBe("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
 test("a click opens the app in this tab within a second or so", async ({ page }) => {
@@ -77,14 +147,6 @@ test("a modified click opens a new tab and leaves this one alone", async ({ page
   expect((await centre(page, '.planet[data-id="bndsphere"]')).size).toBeLessThan(before.size * 1.2);
 });
 
-test("the forming planet goes nowhere", async ({ page }) => {
-  await live(page);
-  const address = page.url();
-  await planet(page, "next").click({ force: true });
-  await page.waitForTimeout(1200);
-  expect(page.url()).toBe(address);
-});
-
 for (const cached of [true, false]) {
   test(`Back shows the normal lobby, ${cached ? "kept in memory" : "loaded again"}`, async ({
     baseURL,
@@ -113,6 +175,7 @@ for (const cached of [true, false]) {
     await page.waitForURL("**/healthz");
     // A page from the cache never loads again, so don't wait for that.
     await page.goBack({ waitUntil: "commit" });
+    await page.waitForFunction(() => "restored" in window);
     expect(await page.evaluate(() => (window as { restored?: boolean }).restored)).toBe(cached);
     await expect(page.locator("html")).toHaveAttribute("data-mode", "live");
     await expect
@@ -131,17 +194,6 @@ test("a stroke in the sand shows, then fades", async ({ page }) => {
     Object.assign(window, { testing: { quality: 0.3, turned: -1.35 } }),
   );
   await live(page);
-  // Averages 8 by 8 blocks, because the fine rake lines shimmer by themselves.
-  const blocks = (data: number[]) => {
-    const sums = new Array<number>(40).fill(0);
-    data.forEach((value, i) => {
-      if (i % 4 === 3) return;
-      const x = Math.floor(((i >> 2) % 64) / 8);
-      const y = Math.floor((i >> 8) / 8);
-      sums[y * 8 + x]! += value / (64 * 3);
-    });
-    return sums;
-  };
   const difference = (a: number[], b: number[]) =>
     Math.max(...blocks(a).map((value, i) => Math.abs(value - blocks(b)[i]!)));
   // Far from any planet, whose own movement would also change the picture.

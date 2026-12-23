@@ -48,6 +48,25 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("text stays readable over the still pictures", async ({ browser, baseURL }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      const context = await browser.newContext({ colorScheme, viewport, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      await page.goto(baseURL!, { waitUntil: "networkidle" });
+      const found = await readability(page, 0);
+      expect(found.length).toBe(2);
+      for (const { where, readable } of found) {
+        expect.soft(readable, `${where}, ${colorScheme}, ${viewport.width}`).toBeGreaterThan(0.95);
+      }
+      await context.close();
+    }
+  }
+});
+
 type Pixel = [number, number, number];
 
 const luminance = (pixel: Pixel) => {
@@ -63,7 +82,7 @@ async function readability(page: import("@playwright/test").Page, turned: number
   await page.evaluate(() => (window.requestAnimationFrame = () => 0));
   await page.waitForTimeout(100);
   const texts = await page.evaluate(() =>
-    [...document.querySelectorAll(".planet b, .planet small, .when-live, .tools a")]
+    [...document.querySelectorAll(".planet b, .planet small, #hint span, .tools a:not(.primary)")]
       .map((e) => {
         const { x, y, width, height } = e.getBoundingClientRect();
         const ink = getComputedStyle(e).color.match(/\d+/g)!.map(Number);
@@ -71,13 +90,19 @@ async function readability(page: import("@playwright/test").Page, turned: number
       })
       .filter((t) => t.width > 0),
   );
-  const shown = PNG.sync.read(await page.screenshot());
-  await page.evaluate(() =>
-    document
-      .querySelectorAll<HTMLElement>(".planet, #hint, .tools a")
-      .forEach((e) => (e.style.color = "transparent")),
-  );
-  const hidden = PNG.sync.read(await page.screenshot());
+  // Bright green shows where the letters are, whatever is behind them.
+  const paint = async (colour: string) => {
+    await page.evaluate(
+      (colour) =>
+        document
+          .querySelectorAll<HTMLElement>(".planet, #hint, .tools a:not(.primary)")
+          .forEach((e) => (e.style.color = colour)),
+      colour,
+    );
+    return PNG.sync.read(await page.screenshot());
+  };
+  const mask = await paint("rgb(0, 255, 0)");
+  const hidden = await paint("transparent");
   const at = (png: PNG, x: number, y: number) =>
     [0, 1, 2].map((c) => png.data[(y * png.width + x) * 4 + c]) as Pixel;
 
@@ -85,14 +110,11 @@ async function readability(page: import("@playwright/test").Page, turned: number
     const ink = luminance(t.ink as Pixel);
     let letters = 0;
     let good = 0;
-    for (let y = Math.max(0, Math.floor(t.y)); y < Math.min(shown.height, t.y + t.height); y++) {
-      for (let x = Math.max(0, Math.floor(t.x)); x < Math.min(shown.width, t.x + t.width); x++) {
-        const a = at(shown, x, y);
-        // Only pixels mostly covered by a letter.
-        if (a.some((v, c) => Math.abs(v - t.ink[c]!) > 60)) continue;
-        const behind = at(hidden, x, y);
-        if (a.every((v, c) => Math.abs(v - behind[c]!) < 20)) continue;
-        const other = luminance(behind);
+    for (let y = Math.max(0, Math.floor(t.y)); y < Math.min(mask.height, t.y + t.height); y++) {
+      for (let x = Math.max(0, Math.floor(t.x)); x < Math.min(mask.width, t.x + t.width); x++) {
+        const [r, g, b] = at(mask, x, y);
+        if (g < 200 || r > 90 || b > 90) continue;
+        const other = luminance(at(hidden, x, y));
         letters++;
         if ((Math.max(ink, other) + 0.05) / (Math.min(ink, other) + 0.05) >= 4.5) good++;
       }

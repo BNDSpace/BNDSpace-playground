@@ -24,6 +24,8 @@ function show(mode: "live" | "still") {
     document
       .querySelectorAll<HTMLElement>(`[data-id="${id}"]`)
       .forEach((twin) => twin.getClientRects().length > 0 && twin.focus());
+  } else if (focused?.matches("#sun, #theme")) {
+    find(live ? "#sun" : "#theme").focus();
   }
 }
 
@@ -40,11 +42,15 @@ async function showLive() {
     (planet) => planet.dataset.shape!,
   );
   const renderer = await createRenderer(canvas, shapes);
-  if (!renderer || lessMotion.matches) return;
+  if (!renderer) return;
+  if (lessMotion.matches) return renderer.dispose();
   canvas.addEventListener("webglcontextlost", () => {
     if (find("#scene").firstChild !== canvas) return; // we ended it ourselves
     showStill();
-    if (restarts-- > 0) setTimeout(tryLive, 1000);
+    if (restarts-- <= 0) return;
+    // In the background it would only be lost again.
+    if (document.hidden) document.addEventListener("visibilitychange", tryLive, { once: true });
+    else setTimeout(tryLive, 1000);
   });
   find("#scene").replaceChildren(canvas);
   show("live");
@@ -52,6 +58,7 @@ async function showLive() {
 }
 
 function tryLive() {
+  if (lessMotion.matches) return;
   showLive().catch((error: unknown) => {
     console.warn("The live scene stopped.", error);
     showStill();
@@ -64,7 +71,8 @@ find("#theme").hidden = false;
 lessMotion.addEventListener("change", () => lessMotion.matches && stop && showStill());
 
 const device = {
-  webgl2: "WebGL2RenderingContext" in window,
+  // Array.at arrived together with everything else the scene needs, in 2021 and 2022.
+  webgl2: "WebGL2RenderingContext" in window && "at" in Array.prototype,
   reducedMotion: lessMotion.matches,
   saveData: (navigator as { connection?: { saveData?: boolean } }).connection?.saveData ?? false,
 };

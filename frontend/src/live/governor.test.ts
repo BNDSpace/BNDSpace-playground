@@ -36,6 +36,15 @@ test("an extremely slow device stops within ten seconds", () => {
   assert.ok(run(400, 200).stoppedAfter! * 400 <= 10_000);
 });
 
+test("is calm only while drawing is fast enough", () => {
+  const governor = createGovernor();
+  assert.equal(governor.calm, true);
+  governor.frame(50);
+  assert.equal(governor.calm, false);
+  for (let i = 0; i < 10; i++) governor.frame(16);
+  assert.equal(governor.calm, true);
+});
+
 test("single hiccups and long gaps change nothing", () => {
   const governor = createGovernor();
   for (let i = 0; i < 600; i++) {

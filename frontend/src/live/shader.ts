@@ -88,7 +88,8 @@ float ground(vec2 p) {
   float rake = 0., groove = 0.;
   for (int i = 0; i < N; i++) {
     float x = r - orbits[i], g = exp(-x * x / .022);
-    groove += -.13 * g + .055 * exp(-pow(abs(x) - .27, 2.) / .009);
+    float lip = abs(x) - .27; // squared by hand: pow of a negative number is undefined
+    groove += -.13 * g + .055 * exp(-lip * lip / .009);
     rake += smoothstep(.95, .42, abs(x)) * (1. - g);
   }
   rake = clamp(rake + smoothstep(8.2, 8.8, r) * smoothstep(11.5, 9.5, r) * .8, 0., 1.);
@@ -132,7 +133,7 @@ vec3 sunlight(vec3 p) {
 
 vec3 drawSun(vec3 p, vec3 dir) {
   vec3 n = (p - SUN) / SUN_RADIUS;
-  float f = max(dot(n, -dir), 0.);
+  float f = clamp(dot(n, -dir), 0., 1.);
   vec2 g = vec2(dot(n, camRight), dot(n, camUp)) * (1.6 + .9 * (1. - f));
   g += .35 * vec2(noise(g * 2. + time * .10), noise(g * 2. + 9. - time * .08));
   float v = noise(g * 2.2 + time * .1) * .6 + noise(g * 6. - time * .14) * .3;
@@ -154,7 +155,7 @@ vec3 drawPlanet(int i, float material, vec3 p, vec3 dir, vec3 ambient) {
     + ambient * (.6 + .4 * n.y) * open
     + vec3(.30, .12, .12) * max(-n.y, 0.) * .7);
   c += vec3(1, .8, .6) * pow(max(dot(reflect(dir, n), key), 0.), 38.) * .28 * open;
-  c += vec3(1, .5, .25) * pow(1. - max(dot(n, -dir), 0.), 3.) * .28 * lit * smoothstep(-.4, .6, dot(n, toSun));
+  c += vec3(1, .5, .25) * pow(clamp(1. - dot(n, -dir), 0., 1.), 3.) * .28 * lit * smoothstep(-.4, .6, dot(n, toSun));
   return c + base * hot[i] * .18;
 }
 

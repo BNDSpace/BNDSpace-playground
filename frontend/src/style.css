@@ -59,6 +59,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--sand);
 }
 
@@ -93,7 +94,7 @@ button {
 #scene {
   position: fixed;
   inset: 0;
-  background: var(--sand) var(--still-wide) center / cover;
+  background: var(--sand) var(--still-tall) center / cover;
 }
 
 #scene canvas {
@@ -117,8 +118,7 @@ header {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: max(26px, env(safe-area-inset-top)) max(36px, env(safe-area-inset-right)) 0
-    max(36px, env(safe-area-inset-left));
+  padding: max(18px, env(safe-area-inset-top)) 20px 0;
   pointer-events: none;
 }
 
@@ -138,7 +138,7 @@ h1 span {
 
 h1 img {
   display: block;
-  height: 36px;
+  height: 28px;
   filter: var(--logo);
 }
 
@@ -228,7 +228,7 @@ h1 img {
   z-index: 30;
   top: calc(max(26px, env(safe-area-inset-top)) + 56px);
   left: 50%;
-  translate: -50% 0;
+  transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 40px);
   margin: 0;
@@ -240,8 +240,10 @@ h1 img {
 
 /* Planets: invisible links that follow the drawn ones */
 
-#scene {
-  /* Dragging draws. Zooming the page still works. */
+/* Dragging draws. Zooming the page still works. */
+#scene,
+.planet,
+#sun {
   touch-action: pinch-zoom;
 }
 
@@ -264,7 +266,7 @@ h1 img {
   position: absolute;
   left: 50%;
   top: 100%;
-  translate: -50% 0;
+  transform: translateX(-50%);
   text-align: center;
   white-space: nowrap;
   line-height: 1.35;
@@ -283,11 +285,12 @@ h1 img {
 
 .planet b {
   display: block;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .planet small {
+  display: none;
   font-size: 14px;
 }
 
@@ -301,6 +304,7 @@ h1 img {
   bottom: calc(124px + env(safe-area-inset-bottom));
   margin: 0;
   padding: 0 20px;
+  font-size: 14px;
   text-align: center;
   white-space: pre-line;
   text-shadow:
@@ -360,13 +364,23 @@ h1 img {
 }
 
 /* With a mouse, the planets themselves are the links. */
-@media not (pointer: coarse) {
-  [data-mode="live"] #dock {
-    display: none;
-  }
+[data-mode="live"] #dock {
+  display: none;
+}
 
+[data-mode="live"] #hint {
+  bottom: calc(28px + env(safe-area-inset-bottom));
+}
+
+@media (pointer: coarse) {
+  [data-mode="live"] #dock {
+    display: flex;
+  }
+}
+
+@media (pointer: coarse) and (max-aspect-ratio: 4/5) {
   [data-mode="live"] #hint {
-    bottom: calc(28px + env(safe-area-inset-bottom));
+    bottom: calc(124px + env(safe-area-inset-bottom));
   }
 }
 
@@ -376,35 +390,31 @@ h1 img {
   transform: scale(0.97);
 }
 
-@media not (min-aspect-ratio: 4/5) {
+/* Wide: the title fills the bottom middle, so text and buttons take the corners. */
+@media (min-aspect-ratio: 4/5) {
   #scene {
-    background-image: var(--still-tall);
+    background-image: var(--still-wide);
   }
 
   header {
-    padding: max(18px, env(safe-area-inset-top)) 20px 0;
+    padding: max(26px, env(safe-area-inset-top)) max(36px, env(safe-area-inset-right)) 0
+      max(36px, env(safe-area-inset-left));
   }
 
   h1 img {
-    height: 28px;
-  }
-
-  #hint {
-    font-size: 14px;
+    height: 36px;
   }
 
   .planet b {
-    font-size: 15px;
+    font-size: 18px;
   }
 
   .planet small {
-    display: none;
+    display: inline;
   }
-}
 
-/* Wide: the title fills the bottom middle, so text and buttons take the corners. */
-@media (min-aspect-ratio: 4/5) {
   #hint {
+    font-size: 15px;
     right: auto;
     bottom: calc(28px + env(safe-area-inset-bottom));
     padding: 0 0 0 max(36px, env(safe-area-inset-left));
@@ -446,6 +456,33 @@ h1 img {
 
   .planet b {
     font-size: 14px;
+  }
+}
+
+/* The narrowest phones, where the header is full. */
+@media (max-width: 380px) {
+  header {
+    gap: 8px;
+    padding-left: 14px;
+    padding-right: 12px;
+  }
+
+  h1 img {
+    height: 22px;
+  }
+
+  .tools {
+    gap: 0;
+  }
+
+  .tools a,
+  .tools button {
+    padding: 9px 8px;
+  }
+
+  .tools .primary,
+  #user summary {
+    padding: 9px 14px;
   }
 }
 

@@ -37,6 +37,8 @@ export async function createRenderer(
   const program = await compile(gl, vertexSource, fragmentSource(shapes));
   if (!program) return null;
   await document.fonts.load(`100px ${TITLE_FONT}`, TITLE);
+  // Phones take graphics away from pages that go to the background.
+  if (gl.isContextLost()) return null;
 
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -53,10 +55,16 @@ export async function createRenderer(
   };
 
   const textures = [gl.createTexture(), gl.createTexture()];
+  const widths = [0, 0];
   const upload = (slot: 0 | 1, source: HTMLCanvasElement) => {
     gl.activeTexture(gl.TEXTURE0 + slot);
     gl.bindTexture(gl.TEXTURE_2D, textures[slot]!);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    if (widths[slot] === source.width) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      widths[slot] = source.width;
+    }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     // The title is read at several blurs to round its edges.

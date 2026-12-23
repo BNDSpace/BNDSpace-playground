@@ -91,6 +91,63 @@ test("asking for less motion stops the scene and keeps the keyboard's place", as
   await expectStill(page);
 });
 
+test("a phone too slow even at the lowest resolution gives up while idle", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    locale: "zh-CN",
+  });
+  const page = await context.newPage();
+  // Every drawn frame costs 50 ms, every skipped one 17 ms. Nothing is really drawn,
+  // so that the test itself is quick.
+  await page.addInitScript(() => {
+    let now = performance.now();
+    let drawn = true;
+    WebGL2RenderingContext.prototype.drawArrays = () => {
+      drawn = true;
+    };
+    Object.defineProperty(performance, "now", { value: () => now });
+    window.requestAnimationFrame = (draw) =>
+      window.setTimeout(() => {
+        now += drawn ? 50 : 17;
+        drawn = false;
+        draw(now);
+      }, 3);
+  });
+  await page.goto("http://127.0.0.1:4181/");
+  await expect(mode(page)).toHaveAttribute("data-mode", "live");
+  await expectStill(page);
+  await context.close();
+});
+
+test("losing graphics while starting leaves the still page", async ({ page }) => {
+  await page.addInitScript(() => {
+    document.fonts.load = async () => {
+      (window as { lose?: () => void }).lose?.();
+      return [];
+    };
+    const original = WebGL2RenderingContext.prototype.linkProgram;
+    WebGL2RenderingContext.prototype.linkProgram = function (program) {
+      const lost = this.getExtension("WEBGL_lose_context")!;
+      Object.assign(window, { lose: () => lost.loseContext() });
+      original.call(this, program);
+    };
+  });
+  await page.goto("/");
+  await page.waitForTimeout(1500);
+  await expectStill(page);
+});
+
+test("the day and night button and the sun hand over the keyboard's place", async ({ page }) => {
+  await page.addInitScript(setQuality);
+  await page.goto("/");
+  await expect(mode(page)).toHaveAttribute("data-mode", "live");
+  await page.locator("#sun").focus();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("#theme")).toBeFocused();
+});
+
 test("the still picture suits the theme and the shape of the screen", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
   const picture = () =>

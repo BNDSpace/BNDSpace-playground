@@ -10,6 +10,7 @@ export function createSand() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = PIXELS;
   const pen = canvas.getContext("2d")!;
+  const brush = createBrush();
   let last: [number, number] | null = null;
   let left = 0; // seconds until everything has faded
   let waiting = 0;
@@ -32,12 +33,7 @@ export function createSand() {
       for (let i = 1; i <= dots; i++) {
         const px = from[0] + ((to[0] - from[0]) * i) / dots;
         const pz = from[1] + ((to[1] - from[1]) * i) / dots;
-        const soft = pen.createRadialGradient(px, pz, 0, px, pz, radius);
-        soft.addColorStop(0, "rgba(255,255,255,.75)");
-        soft.addColorStop(0.6, "rgba(255,255,255,.5)");
-        soft.addColorStop(1, "rgba(255,255,255,0)");
-        pen.fillStyle = soft;
-        pen.fillRect(px - radius, pz - radius, radius * 2, radius * 2);
+        pen.drawImage(brush, px - radius, pz - radius, radius * 2, radius * 2);
       }
       left = FADE_SECONDS;
       changed = true;
@@ -68,4 +64,18 @@ export function createSand() {
       return result;
     },
   };
+}
+
+/** A soft round dab, drawn once and stamped along each stroke. */
+function createBrush() {
+  const brush = document.createElement("canvas");
+  brush.width = brush.height = 32;
+  const pen = brush.getContext("2d")!;
+  const soft = pen.createRadialGradient(16, 16, 0, 16, 16, 16);
+  soft.addColorStop(0, "rgba(255,255,255,.75)");
+  soft.addColorStop(0.6, "rgba(255,255,255,.5)");
+  soft.addColorStop(1, "rgba(255,255,255,0)");
+  pen.fillStyle = soft;
+  pen.fillRect(0, 0, 32, 32);
+  return brush;
 }

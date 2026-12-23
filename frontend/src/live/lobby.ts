@@ -37,7 +37,6 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
   let request = 0;
   let last = performance.now();
   let active = last;
-  let skipped = false;
   let time = 0;
   let day = current() === "day" ? 1 : 0;
   let pointed = -1;
@@ -56,7 +55,7 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
     const wasPortrait = portrait;
     portrait = isPortrait({ width, height });
     if (!orbits || portrait !== wasPortrait)
-      orbits = createOrbits(planets.length, portrait, testing?.turned);
+      orbits = createOrbits(planets.length, portrait, orbits?.turned ?? testing?.turned);
 
     // On wide screens they sit in the corners and cover nothing that matters.
     const covering = (portrait ? [dock, hint] : []).filter(visible);
@@ -64,7 +63,7 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
     view = { width, height, dock: height - top };
 
     // On touch screens the fixed buttons take over, so apps are not announced twice.
-    nav.ariaHidden = String(touch.matches);
+    nav.setAttribute("aria-hidden", String(touch.matches));
     for (const planet of planets) planet.tabIndex = touch.matches ? -1 : 0;
 
     const density =
@@ -82,14 +81,14 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
   function frame(now: number) {
     request = requestAnimationFrame(frame);
 
-    // An idle phone draws every other frame.
-    const idle = touch.matches && !flight && now - active > BUSY_MS;
-    skipped = idle && !skipped;
-    if (skipped) return;
+    // 60 frames a second at most, and 30 on an idle phone, once it draws fast enough.
+    const idle = touch.matches && !flight && now - active > BUSY_MS && governor.calm;
     const passed = Math.max(0, now - last);
+    if (passed < (idle ? 28 : 12)) return;
     last = now;
     if (!testing) {
-      const verdict = governor.frame(idle ? passed / 2 : passed);
+      // An idle phone waits on purpose, up to two frames of a 60 Hz screen.
+      const verdict = governor.frame(idle && passed < 36 ? 16 : passed);
       if (verdict === "stop") return onTooSlow();
       if (verdict === "lower") stale = true;
     }
@@ -128,7 +127,8 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
     });
     positions.forEach((p, i) => {
       const planet = planets[i]!;
-      place(planet, p, size * 1.12);
+      // The link stays put during a hop, or it would leave the pointer behind.
+      place(planet, flight ? p : [p[0], size, p[2]], size * 1.12);
       planet.style.opacity = String(Math.max(0, 1 - t * 3));
       planet.style.zIndex = String(Math.round(p[2]) + 10);
       // In front, the label would cover the title.
@@ -146,8 +146,9 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
 
   function land() {
     clearTimeout(flight?.timer);
+    if (flight) pointed = -1;
     flight = null;
-    pointed = -1;
+    wake();
   }
 
   /** Flies to the planet, then opens its app. */
@@ -190,6 +191,12 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
   });
   sun.addEventListener("click", toggle, listen);
 
+  // Anything else the visitor chooses ends a flight, and so does returning to a
+  // lobby that an app was opened over.
+  document.querySelector("header")!.addEventListener("click", land, listen);
+  document.addEventListener("keydown", (e) => e.key === "Escape" && land(), listen);
+  document.addEventListener("visibilitychange", () => !document.hidden && land(), listen);
+
   const mark = (event: PointerEvent) => {
     if (!event.isPrimary || flight) return;
     wake();
@@ -215,12 +222,22 @@ export function startLobby(renderer: Renderer, onTooSlow: () => void): () => voi
   }
 
   // Back from an app, with this page kept in memory as it was: zoomed in.
-  addEventListener("pageshow", (e) => e.persisted && land(), listen);
+  addEventListener(
+    "pageshow",
+    (e) => {
+      if (!e.persisted) return;
+      land();
+      draw(performance.now());
+    },
+    listen,
+  );
   const resized = new ResizeObserver(() => (stale = true));
   for (const element of [scene, dock, hint]) resized.observe(element);
   touch.addEventListener("change", () => (stale = true), listen);
   const quiet = onChange(wake);
 
+  // A keyboard user may already be on a planet.
+  pointed = planets.findIndex((planet) => planet.matches(":focus-visible"));
   request = requestAnimationFrame(frame);
 
   return () => {

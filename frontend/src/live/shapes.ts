@@ -52,6 +52,7 @@ export const SHAPES = {
     float count = n == 0 ? 11. : 7.;
     float id = floor(atan(q.z, q.x) / 6.2832 * count + .5);
     q.xz = rot(id * 6.2832 / count) * q.xz;
+    id = mod(id, count); // the angle wraps in the middle of a pebble
     float z = hash(vec2(id + count, f + 3.));
     float pebble = length(q - vec3(.86 + .12 * f + .05 * z, .1 * (z - .5), 0)) - (.075 + .1 * z);
     if (pebble < d) { d = pebble; m = 31. + floor(mod(id + count, 3.)); }

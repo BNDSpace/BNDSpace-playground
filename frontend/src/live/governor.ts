@@ -20,6 +20,10 @@ export function createGovernor() {
     get scale() {
       return SCALES[level]!;
     },
+    /** No slow frames are being counted. */
+    get calm() {
+      return slowMs === 0;
+    },
     /** Takes the time since the previous frame. */
     frame(ms: number): Verdict {
       // One long gap is the browser being busy elsewhere. Two in a row are us.

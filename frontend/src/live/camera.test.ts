@@ -54,6 +54,34 @@ for (const view of views) {
   });
 }
 
+test("planets and their names stay on a phone's screen all the way round", () => {
+  for (const [width, height] of [
+    [390, 844],
+    [360, 800],
+    [412, 915],
+  ] as const) {
+    const view = { width, height, dock: 146 };
+    const camera = frameCamera(view, null);
+    for (const count of [3, 6]) {
+      const orbits = createOrbits(count, true);
+      for (const r of orbits.radius) {
+        for (const x of [-r, r]) {
+          const p = project(camera, view, [x, orbits.size, 0]);
+          // 42 is half of "BNDSphere" in the label's size.
+          const half = Math.max(42, orbits.size * p.scale);
+          assert.ok(p.x - half >= 0 && p.x + half <= width, `${width}: ${p.x} +- ${half}`);
+        }
+      }
+    }
+  }
+});
+
+test("a window too short for the buttons still gives a usable camera", () => {
+  const view = { width: 120, height: 160, dock: 160 };
+  const p = project(frameCamera(view, null), view, [0, 0, 0]);
+  assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y) && p.scale > 0);
+});
+
 test("nothing is unprojected above the horizon", () => {
   const view = { width: 1440, height: 900, dock: 0 };
   const camera = frameCamera(view, { target: [4, 1, 0], size: 1, t: 1 });

@@ -38,6 +38,14 @@ test("planets move, and pausing holds them", () => {
   assert.ok(distance(orbits.positions()[0]!, before[0]!) > 0.01);
 });
 
+test("planets keep their places when a phone is turned", () => {
+  const orbits = createOrbits(3, false);
+  orbits.step(10, false);
+  const [x, , z] = orbits.positions()[0]!;
+  const [px, , pz] = createOrbits(3, true, orbits.turned).positions()[0]!;
+  assert.ok(Math.abs(Math.atan2(z, x) - Math.atan2(pz, px)) < 1e-9);
+});
+
 test("a hop rises, lands within two seconds, and works while paused", () => {
   const orbits = createOrbits(3, false);
   const rest = orbits.positions()[1]![1];
