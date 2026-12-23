@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- A Go template. Vite rewrites the asset links, then the server fills in the rest. -->
+<html lang="{{.Lang}}" data-theme="{{.Theme}}" data-mode="still">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>BNDSpace Playground</title>
+    <meta name="description" content="{{.T.description}}" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link vite-ignore rel="stylesheet" href="/apps.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div id="scene" aria-hidden="true"></div>
+
+    <header>
+      <h1><img src="/src/assets/logo.webp" alt="" />BNDSpace Playground</h1>
+      <div class="tools">
+        <a href="/?lang={{.OtherLang}}" lang="{{.OtherLang}}" hreflang="{{.OtherLang}}"
+          >{{.T.otherLanguage}}</a
+        >
+        <button id="theme" type="button" hidden>{{.T.switchTheme}}</button>
+      </div>
+    </header>
+
+    <main>
+      <nav id="planets" aria-label="{{.T.apps}}" hidden>
+        {{range .Apps}}{{if .Open}}
+        <a
+          class="planet"
+          data-id="{{.ID}}"
+          data-shape="{{.Shape}}"
+          data-orbit="{{.Orbit}}"
+          href="{{.URL}}"
+          ><span><b>{{.Name}}</b><small>{{.Description}}</small></span></a
+        >
+        {{else}}
+        <button
+          type="button"
+          class="planet"
+          data-id="{{.ID}}"
+          data-shape="{{.Shape}}"
+          data-orbit="{{.Orbit}}"
+        >
+          <span><b>{{.Name}}</b><small>{{.Description}}</small></span>
+        </button>
+        {{end}}{{end}}
+      </nav>
+      <button id="sun" type="button" aria-label="{{.T.switchTheme}}" hidden></button>
+
+      <p id="hint">
+        <span class="when-still">{{.T.hintStill}}</span>
+        <span class="when-live">{{.T.hintLive}}</span>
+      </p>
+      <nav id="dock" aria-label="{{.T.apps}}">
+        {{range .Apps}}{{if .Open}}
+        <a data-id="{{.ID}}" href="{{.URL}}"><b>{{.Name}}</b><small>{{.Description}}</small></a>
+        {{end}}{{end}}
+      </nav>
+    </main>
+  </body>
+</html>

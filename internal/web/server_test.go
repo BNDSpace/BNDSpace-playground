@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"testing/fstest"
 
@@ -11,11 +12,21 @@ import (
 
 func testServer(t *testing.T) http.Handler {
 	t.Helper()
+	return testServerWith(t, "../../frontend/index.html")
+}
+
+func testServerWith(t *testing.T, page string) http.Handler {
+	t.Helper()
+	index, err := os.ReadFile(page)
+	if err != nil {
+		t.Fatal(err)
+	}
 	list, err := apps.Default()
 	if err != nil {
 		t.Fatal(err)
 	}
 	h, err := New(Config{Apps: list, Dist: fstest.MapFS{
+		"index.html":          {Data: index},
 		"assets/x-abc.js":     {Data: []byte("1")},
 		"stills/day-wide.jpg": {Data: []byte("jpg")},
 	}})

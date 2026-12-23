@@ -1,0 +1,4 @@
+dist/
+src/assets/
+package-lock.json
+test-results/
