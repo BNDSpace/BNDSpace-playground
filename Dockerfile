@@ -18,4 +18,5 @@ COPY --from=program /playground /playground
 COPY --from=page /app/frontend/dist /dist
 ENV DIST_DIR=/dist
 EXPOSE 8080
+USER nonroot
 ENTRYPOINT ["/playground"]

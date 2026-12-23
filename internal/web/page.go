@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net/http"
 	"strings"
+	"time"
 
 	"bndspace-playground/internal/apps"
 	"bndspace-playground/internal/signin"
@@ -40,6 +41,8 @@ func lobby(c Config) (http.HandlerFunc, error) {
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		if lang := r.URL.Query().Get("lang"); messages[lang] != nil {
+			// Only a preference, so it may work without HTTPS too.
+			// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure
 			http.SetCookie(w, &http.Cookie{Name: "lang", Value: lang, Path: "/", MaxAge: yearSeconds, SameSite: http.SameSiteLaxMode, HttpOnly: true})
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
@@ -74,7 +77,7 @@ func lobby(c Config) (http.HandlerFunc, error) {
 		// Not no-store: that would stop browsers keeping the page for Back.
 		h.Set("Cache-Control", "private, no-cache")
 		h.Set("Vary", "Cookie, Accept-Language")
-		_, _ = w.Write(b.Bytes())
+		_, _ = b.WriteTo(w)
 	}, nil
 }
 
@@ -119,9 +122,9 @@ func colours(list []apps.App) http.HandlerFunc {
 			fmt.Fprintf(&b, "[data-id=%q]{--app:%s}\n", a.ID, a.Colour)
 		}
 	}
-	return func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	css := b.String()
+	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=300")
-		_, _ = w.Write([]byte(b.String()))
+		http.ServeContent(w, r, "apps.css", time.Time{}, strings.NewReader(css))
 	}
 }

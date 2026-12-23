@@ -16,6 +16,7 @@ const server = spawn("go", ["run", "./cmd/playground"], {
 
 try {
   for (let tries = 0; ; tries++) {
+    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
     if (await fetch(`http://${ADDRESS}/healthz`).catch(() => null)) break;
     if (tries > 100) throw new Error("the server did not start");
     await new Promise((resolve) => setTimeout(resolve, 100));

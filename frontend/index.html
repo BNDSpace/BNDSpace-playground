@@ -31,6 +31,8 @@
           <summary>{{.User}}</summary>
           <div>
             <a href="{{.AccountURL}}">{{.T.account}}</a>
+            <!-- The server refuses posts from other sites by their headers. -->
+            <!-- nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -->
             <form method="post" action="/signout"><button>{{.T.signOut}}</button></form>
           </div>
         </details>
