@@ -198,3 +198,7 @@ jobs:
 
       - name: Browser tests
         run: npm run e2e
+
+      - name: Container image
+        working-directory: .
+        run: docker build .
