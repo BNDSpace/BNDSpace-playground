@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>BNDSpace Playground</title>
     <meta name="description" content="{{.T.description}}" />
+    <link rel="icon" href="/src/assets/icon.png" />
     <link rel="stylesheet" href="/src/style.css" />
     <link vite-ignore rel="stylesheet" href="/apps.css" />
     <script type="module" src="/src/main.ts"></script>
@@ -14,14 +15,28 @@
     <div id="scene" aria-hidden="true"></div>
 
     <header>
-      <h1><img src="/src/assets/logo.webp" alt="" />BNDSpace Playground</h1>
+      <h1><img src="/src/assets/logo.webp" alt="" /><span>BNDSpace Playground</span></h1>
       <div class="tools">
         <a href="/?lang={{.OtherLang}}" lang="{{.OtherLang}}" hreflang="{{.OtherLang}}"
           >{{.T.otherLanguage}}</a
         >
         <button id="theme" type="button" hidden>{{.T.switchTheme}}</button>
+        {{if .User}}
+        <details id="user">
+          <summary>{{.User}}</summary>
+          <div>
+            <a href="{{.AccountURL}}">{{.T.account}}</a>
+            <form method="post" action="/signout"><button>{{.T.signOut}}</button></form>
+          </div>
+        </details>
+        {{else if .SignIn}}
+        <a class="primary" href="/signin">{{.T.signIn}}</a>
+        {{end}}
       </div>
     </header>
+    {{if .Notice}}
+    <p id="notice" role="status">{{.Notice}}</p>
+    {{end}}
 
     <main>
       <nav id="planets" aria-label="{{.T.apps}}" hidden>

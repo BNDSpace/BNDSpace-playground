@@ -4,6 +4,25 @@ Status: draft for the owners of BNDSphere and BNDSpace Auth. The playground
 owner has decided the direction: connect the two, then phase out BNDSphere's
 own login. Items marked **(proposed)** still need the owners' agreement.
 
+**Not ready to share.** The lobby comes first. An independent review found gaps
+to close before this goes to the owners:
+
+- A temporary password issued by an admin counts as proof of owning an account,
+  so whoever holds it could connect that account for good.
+- At stage 3, sessions started with the old login keep working, and changing a
+  password starts a new one.
+- New accounts would stop at BNDSphere's checks for a password, a verified email
+  and its own agreements.
+- Alumni who aren't in Auth can't register there, so stages 3 and 4 lock them
+  out. So does deleting an Auth account and registering again.
+- Turning the setting back does not restore changed names and student IDs, or
+  give accounts created through Auth another way in.
+- While Auth is down, private pages stay readable for the whole session.
+- Auth's first request for ongoing access needs `prompt=consent`.
+- Also unsettled: a connection finishing after a ban or password reset, disputed
+  student IDs, a refresh token lost midway, old edit requests overwriting Auth's
+  details, and leadership changing between the check and the publish.
+
 ## Why
 
 - One account across BNDSpace. The playground, BNDSphere and later apps share

@@ -114,8 +114,15 @@ header {
 h1 {
   flex: none;
   margin: 0;
-  width: 0;
-  font-size: 0;
+}
+
+h1 span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 h1 img {
@@ -146,6 +153,74 @@ h1 img {
     0 0 6px var(--halo),
     0 0 14px var(--halo);
   transition: transform var(--press);
+}
+
+.tools .primary,
+#user summary {
+  padding: 9px 20px;
+  border-radius: 99px;
+  font-weight: 600;
+  color: var(--button-ink);
+  background: var(--button);
+  text-shadow: none;
+}
+
+#user {
+  position: relative;
+  min-width: 0;
+}
+
+#user summary {
+  max-width: min(14em, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
+}
+
+#user summary::-webkit-details-marker {
+  display: none;
+}
+
+#user div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 140px;
+  padding: 6px;
+  border-radius: 18px;
+  color: var(--button-ink);
+  background: var(--button);
+}
+
+#user div a,
+#user div button {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  text-align: left;
+  text-shadow: none;
+}
+
+#user div :focus-visible {
+  outline-color: var(--button-ink);
+  outline-offset: -3px;
+}
+
+#notice {
+  position: fixed;
+  z-index: 3;
+  top: calc(max(26px, env(safe-area-inset-top)) + 56px);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 20px;
+  color: var(--button-ink);
+  background: var(--button);
 }
 
 /* Hint and app buttons */

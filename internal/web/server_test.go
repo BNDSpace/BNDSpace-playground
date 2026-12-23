@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"bndspace-playground/internal/apps"
+	"bndspace-playground/internal/signin"
 )
 
 func testServer(t *testing.T) http.Handler {
@@ -17,6 +18,16 @@ func testServer(t *testing.T) http.Handler {
 
 func testServerWith(t *testing.T, page string) http.Handler {
 	t.Helper()
+	return serve(t, page, nil)
+}
+
+func testServerSignIn(t *testing.T, s *signin.Service) http.Handler {
+	t.Helper()
+	return serve(t, "../../frontend/index.html", s)
+}
+
+func serve(t *testing.T, page string, s *signin.Service) http.Handler {
+	t.Helper()
 	index, err := os.ReadFile(page)
 	if err != nil {
 		t.Fatal(err)
@@ -25,7 +36,7 @@ func testServerWith(t *testing.T, page string) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := New(Config{Apps: list, Dist: fstest.MapFS{
+	h, err := New(Config{Apps: list, SignIn: s, Dist: fstest.MapFS{
 		"index.html":          {Data: index},
 		"assets/x-abc.js":     {Data: []byte("1")},
 		"stills/day-wide.jpg": {Data: []byte("jpg")},

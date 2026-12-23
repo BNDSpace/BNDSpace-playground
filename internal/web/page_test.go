@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"bndspace-playground/internal/signin"
 )
 
 func get(t *testing.T, h http.Handler, target string, header ...string) (*http.Response, string) {
@@ -43,7 +45,7 @@ func TestPage(t *testing.T) {
 			if res.StatusCode != 200 || res.Header.Get("Content-Type") != "text/html; charset=utf-8" {
 				t.Errorf("status %d, type %q", res.StatusCode, res.Header.Get("Content-Type"))
 			}
-			contains(t, body, `<html lang="zh-CN" data-theme="" data-mode="still">`, `BNDSpace Playground</h1>`)
+			contains(t, body, `<html lang="zh-CN" data-theme="" data-mode="still">`, `<span>BNDSpace Playground</span></h1>`)
 			_, dock, found := strings.Cut(body, `id="dock"`)
 			if !found {
 				t.Fatal("no dock")
@@ -150,5 +152,76 @@ func TestAppColours(t *testing.T) {
 func TestNewNeedsPage(t *testing.T) {
 	if _, err := New(Config{Dist: os.DirFS(t.TempDir())}); err == nil {
 		t.Error("started without a built page")
+	}
+}
+
+func signInService(t *testing.T) *signin.Service {
+	t.Helper()
+	s, err := signin.New(signin.Config{
+		Issuer: "https://auth.example", ClientID: "a", ClientSecret: "b",
+		Origin: "https://play.example", Key: []byte("0123456789abcdef0123456789abcdef"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestSignInOff(t *testing.T) {
+	h := testServer(t)
+	if _, body := get(t, h, "/"); strings.Contains(body, "/signin") || strings.Contains(body, "/signout") {
+		t.Error("sign-in is offered but not configured")
+	}
+	if res, _ := get(t, h, "/signin"); res.StatusCode != 404 {
+		t.Errorf("/signin: status %d", res.StatusCode)
+	}
+}
+
+func TestSignedOut(t *testing.T) {
+	_, body := get(t, testServerSignIn(t, signInService(t)), "/", "Accept-Language", "en")
+	contains(t, body, `href="/signin"`, "Sign in")
+	if strings.Contains(body, "/signout") {
+		t.Error("offers to sign out")
+	}
+}
+
+func TestSignedIn(t *testing.T) {
+	s := signInService(t)
+	w := httptest.NewRecorder()
+	s.SetSession(w, signin.User{Subject: "1", Name: "<b>小明"})
+	c := w.Result().Cookies()[0]
+	h := testServerSignIn(t, s)
+	_, body := get(t, h, "/", "Cookie", c.Name+"="+c.Value)
+	contains(t, body, "&lt;b&gt;小明", `href="https://auth.example/account"`, `method="post" action="/signout"`)
+	if strings.Contains(body, `href="/signin"`) || strings.Contains(body, "<b>小明") {
+		t.Error("wrong header for a signed-in visitor")
+	}
+
+	r := httptest.NewRequest("POST", "/signout", nil)
+	r.Header.Set("Sec-Fetch-Site", "cross-site")
+	if res := do(h, r); res.StatusCode != http.StatusForbidden || len(res.Cookies()) != 0 {
+		t.Errorf("another site could sign the visitor out: status %d", res.StatusCode)
+	}
+	r = httptest.NewRequest("POST", "/signout", nil)
+	r.Header.Set("Sec-Fetch-Site", "same-origin")
+	if res := do(h, r); res.StatusCode != http.StatusSeeOther {
+		t.Errorf("sign out: status %d", res.StatusCode)
+	}
+}
+
+func TestNotice(t *testing.T) {
+	h := testServerSignIn(t, signInService(t))
+	for notice, want := range map[string]string{
+		signin.NoticeUnavailable: "暂时连不上登录服务，稍后再试。",
+		signin.NoticeCancelled:   "登录已取消。",
+		signin.NoticeFailed:      "登录没有成功，请再试一次。",
+	} {
+		_, body := get(t, h, "/?notice="+notice)
+		contains(t, body, `role="status"`, want)
+	}
+	for _, notice := range []string{"", "apps", "<script>"} {
+		if _, body := get(t, h, "/?notice="+notice); strings.Contains(body, `role="status"`) {
+			t.Errorf("notice %q is shown", notice)
+		}
 	}
 }

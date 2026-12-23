@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"bndspace-playground/internal/apps"
+	"bndspace-playground/internal/signin"
 )
 
 const yearSeconds = 365 * 24 * 3600
@@ -17,6 +18,9 @@ type page struct {
 	Lang, OtherLang, Theme string
 	T                      map[string]string
 	Apps                   []pageApp
+	Notice                 string // a message, already translated
+	SignIn                 bool   // sign-in is available
+	User, AccountURL       string // User is empty when signed out
 }
 
 type pageApp struct {
@@ -25,8 +29,8 @@ type pageApp struct {
 	Open                              bool
 }
 
-func lobby(dist fs.FS, list []apps.App) (http.HandlerFunc, error) {
-	source, err := fs.ReadFile(dist, "index.html")
+func lobby(c Config) (http.HandlerFunc, error) {
+	source, err := fs.ReadFile(c.Dist, "index.html")
 	if err != nil {
 		return nil, fmt.Errorf("the frontend is not built: %w", err)
 	}
@@ -45,11 +49,20 @@ func lobby(dist fs.FS, list []apps.App) (http.HandlerFunc, error) {
 		if lang == "en" {
 			p.OtherLang = "zh-CN"
 		}
-		for _, a := range list {
+		for _, a := range c.Apps {
 			p.Apps = append(p.Apps, pageApp{
 				ID: a.ID, Name: in(lang, a.Name), Description: in(lang, a.Description),
 				URL: a.URL, Shape: a.Shape, Orbit: a.Orbit, Open: a.Status == apps.Open,
 			})
+		}
+		if c.SignIn != nil {
+			p.SignIn, p.AccountURL = true, c.SignIn.AccountURL()
+			user, _ := c.SignIn.User(r)
+			p.User = user.Name
+			switch notice := r.URL.Query().Get("notice"); notice {
+			case signin.NoticeUnavailable, signin.NoticeCancelled, signin.NoticeFailed:
+				p.Notice = p.T[notice]
+			}
 		}
 		var b bytes.Buffer
 		if err := tmpl.Execute(&b, p); err != nil {

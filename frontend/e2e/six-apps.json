@@ -1,0 +1,96 @@
+[
+  {
+    "id": "app-1",
+    "name": {
+      "zh": "应用一",
+      "en": "App 1"
+    },
+    "description": {
+      "zh": "测试用的星球",
+      "en": "A planet for testing"
+    },
+    "status": "open",
+    "shape": "bubble",
+    "orbit": 1,
+    "url": "https://app-1.example",
+    "colour": "#c23a2b"
+  },
+  {
+    "id": "app-2",
+    "name": {
+      "zh": "应用二",
+      "en": "App 2"
+    },
+    "description": {
+      "zh": "测试用的星球",
+      "en": "A planet for testing"
+    },
+    "status": "open",
+    "shape": "layers",
+    "orbit": 2,
+    "url": "https://app-2.example",
+    "colour": "#0b56b8"
+  },
+  {
+    "id": "app-3",
+    "name": {
+      "zh": "应用三",
+      "en": "App 3"
+    },
+    "description": {
+      "zh": "测试用的星球",
+      "en": "A planet for testing"
+    },
+    "status": "open",
+    "shape": "pebbles",
+    "orbit": 3,
+    "url": "https://app-3.example",
+    "colour": "#1d6b4f"
+  },
+  {
+    "id": "app-4",
+    "name": {
+      "zh": "应用四",
+      "en": "App 4"
+    },
+    "description": {
+      "zh": "测试用的星球",
+      "en": "A planet for testing"
+    },
+    "status": "open",
+    "shape": "bubble",
+    "orbit": 4,
+    "url": "https://app-4.example",
+    "colour": "#7a3fb0"
+  },
+  {
+    "id": "app-5",
+    "name": {
+      "zh": "应用五",
+      "en": "App 5"
+    },
+    "description": {
+      "zh": "测试用的星球",
+      "en": "A planet for testing"
+    },
+    "status": "open",
+    "shape": "layers",
+    "orbit": 5,
+    "url": "https://app-5.example",
+    "colour": "#8a4b00"
+  },
+  {
+    "id": "app-6",
+    "name": {
+      "zh": "应用六",
+      "en": "App 6"
+    },
+    "description": {
+      "zh": "测试用的星球",
+      "en": "A planet for testing"
+    },
+    "status": "forming",
+    "shape": "pebbles",
+    "orbit": 6
+  }
+]

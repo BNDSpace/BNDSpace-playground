@@ -30,6 +30,20 @@
 4. A 32-character username: the header doesn't overflow at 320 px wide (Task 3).
 5. Storage and cookies blocked: the lobby still loads and the theme still switches for that visit (Task 6).
 
+## Changes after review
+
+These replace the matching text below.
+
+- Button colours come from a generated `/apps.css`, and Vite inlines nothing, because the security policy refuses inline styles and `data:` files.
+- Before leaving for Auth, the server also checks `/healthz` there: discovery comes from Hydra and can work while Auth's own pages are down.
+- Orbits: planets, including the bubble's moon, never touch each other or the sun, and the grooves stay inside the title. A planet may pass in front of the title, as in the mockup. `layout` goes by order, so gaps in orbit numbers are fine.
+- The governor also measures idle phones, halving the time because every other frame is skipped, and ignores only a single long gap, not a run of them.
+- Tests turn off the governor with a script that runs before the page, not with `?quality=fixed`, so nobody can link to it.
+- Scene tests read the canvas pixels, not a screenshot, which could show the still picture underneath.
+- The Back test runs with the browser's page cache switched on, and checks that it was used.
+- Browser tests run the built page through the Go program, so the finished template is always covered.
+- Task 8 adds a sign-in round trip over HTTPS in Safari, against a test instance of Auth.
+
 ## File Structure
 
 ```

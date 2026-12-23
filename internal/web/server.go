@@ -8,23 +8,30 @@ import (
 	"strings"
 
 	"bndspace-playground/internal/apps"
+	"bndspace-playground/internal/signin"
 )
 
 type Config struct {
-	Dist fs.FS // the built frontend
-	Apps []apps.App
+	Dist   fs.FS // the built frontend
+	Apps   []apps.App
+	SignIn *signin.Service // nil hides sign-in
 }
 
 const contentPolicy = "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 func New(c Config) (http.Handler, error) {
-	index, err := lobby(c.Dist, c.Apps)
+	index, err := lobby(c)
 	if err != nil {
 		return nil, err
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", index)
 	mux.HandleFunc("GET /apps.css", colours(c.Apps))
+	if c.SignIn != nil {
+		mux.HandleFunc("GET /signin", c.SignIn.Start)
+		mux.HandleFunc("GET "+signin.CallbackPath, c.SignIn.Callback)
+		mux.HandleFunc("POST /signout", c.SignIn.SignOut)
+	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, "ok\n")
 	})
