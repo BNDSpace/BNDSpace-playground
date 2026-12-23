@@ -1,0 +1,25 @@
+name: Semgrep
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - master
+  schedule:
+    - cron: "6 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: semgrep/scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v6
+      # Public rules, so no SEMGREP_APP_TOKEN is needed.
+      - run: semgrep scan --config p/default --error --metrics=off
