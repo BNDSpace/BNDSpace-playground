@@ -1,0 +1,30 @@
+[
+  {
+    "id": "bbs",
+    "name": { "zh": "BBS", "en": "BBS" },
+    "description": { "zh": "发帖和闲聊", "en": "Posts and chat" },
+    "status": "open",
+    "url": "https://bbs.bndspace.cn",
+    "colour": "#c23a2b",
+    "shape": "bubble",
+    "orbit": 1
+  },
+  {
+    "id": "bndsphere",
+    "name": { "zh": "BNDSphere", "en": "BNDSphere" },
+    "description": { "zh": "社团和活动", "en": "Clubs and activities" },
+    "status": "open",
+    "url": "https://bndspace.cn",
+    "colour": "#0b56b8",
+    "shape": "layers",
+    "orbit": 2
+  },
+  {
+    "id": "next",
+    "name": { "zh": "下一颗", "en": "Next one" },
+    "description": { "zh": "还在成形", "en": "Still forming" },
+    "status": "forming",
+    "shape": "pebbles",
+    "orbit": 3
+  }
+]

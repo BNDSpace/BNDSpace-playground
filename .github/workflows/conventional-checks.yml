@@ -24,6 +24,7 @@ jobs:
     outputs:
       backend: ${{ steps.find.outputs.backend }}
       frontend: ${{ steps.find.outputs.frontend }}
+      go: ${{ steps.find.outputs.go }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -33,7 +34,41 @@ jobs:
         run: |
           [ -f backend/pyproject.toml ] && echo "backend=true" >> "$GITHUB_OUTPUT"
           [ -f frontend/package.json ] && echo "frontend=true" >> "$GITHUB_OUTPUT"
+          [ -f go.mod ] && echo "go=true" >> "$GITHUB_OUTPUT"
           exit 0
+
+  go:
+    name: Go checks
+    needs: detect
+    if: needs.detect.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l cmd internal)
+          if [[ -n "$unformatted" ]]; then
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Check go.mod is tidy
+        run: go mod tidy -diff
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Tests
+        run: go test -race ./...
 
   backend:
     name: Backend quality
