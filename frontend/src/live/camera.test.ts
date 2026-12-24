@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { frameCamera, isPortrait, project, titleSize, unproject, type View } from "./camera.ts";
-import { createOrbits } from "./orbits.ts";
+import { createOrbits, type Vec3 } from "./orbits.ts";
 
 const views: View[] = [
   { width: 1440, height: 900, dock: 0 },
@@ -88,11 +88,27 @@ test("nothing is unprojected above the horizon", () => {
   assert.equal(unproject(camera, view, 720, -5000), null);
 });
 
-test("a finished flight fills the view with the planet", () => {
+test("a flight ends with the whole planet in the middle, half as big as the screen", () => {
   for (const view of views) {
-    const camera = frameCamera(view, { target: [-3, 1, 2], size: 1, t: 1 });
-    const p = project(camera, view, [-3, 1, 2]);
-    assert.ok(Math.abs(p.x - view.width / 2) < 2 && Math.abs(p.y - view.height / 2) < 2);
-    assert.ok(p.scale > view.height / 2);
+    const portrait = isPortrait(view);
+    const { radius, size } = createOrbits(3, portrait);
+    for (const r of radius) {
+      for (let angle = 0; angle < 6; angle += 0.5) {
+        const target: Vec3 = [Math.cos(angle) * r, size, Math.sin(angle) * r];
+        const wide = (t: number) => {
+          const camera = frameCamera(view, { target, size, t });
+          return { ...project(camera, view, target), camera };
+        };
+        const end = wide(1);
+        assert.ok(Math.abs(end.x - view.width / 2) < 2 && Math.abs(end.y - view.height / 2) < 2);
+        const share = (end.scale * size * 2) / Math.min(view.width, view.height);
+        assert.ok(Math.abs(share - 0.5) < 0.01, `${view.width}x${view.height}: ${share}`);
+        // It only ever comes closer, and never dips below the planet's top.
+        for (let t = 0.1; t <= 1; t += 0.1) {
+          assert.ok(wide(t).scale > wide(t - 0.1).scale);
+          assert.ok(wide(t).camera.pos[1] > size * 2);
+        }
+      }
+    }
   }
 });

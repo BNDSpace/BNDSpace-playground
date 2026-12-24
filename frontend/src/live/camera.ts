@@ -34,6 +34,7 @@ export const titleSize = (portrait: boolean) =>
   portrait ? { radius: 7.6, size: 1.95 } : { radius: 7.45, size: 1.8 };
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [
   a[1] * b[2] - a[2] * b[1],
@@ -68,8 +69,10 @@ export function frameCamera(view: View, flight: Flight | null, lean = { x: 0, y:
     look = [0, 0, 1.85];
   }
   if (flight) {
-    const [x, y, z] = flight.target;
-    pos = mix(pos, [x * 0.94, y + 0.5, z + 1.6 * flight.size], t);
+    // Straight towards the planet, stopping where it is half as big as the screen.
+    const stop = (2 * flight.size * view.height) / FOV / Math.min(view.width, view.height);
+    const back = unit(sub(pos, flight.target));
+    pos = mix(pos, mix(flight.target, add(flight.target, back), stop), t);
     look = mix(look, flight.target, Math.min(1, t * 1.6));
   }
   const forward = unit(sub(look, pos));
