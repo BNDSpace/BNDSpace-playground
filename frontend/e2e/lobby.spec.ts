@@ -199,11 +199,15 @@ for (const cached of [true, false]) {
 }
 
 test("a stroke in the sand shows, then fades", async ({ page }) => {
-  await page.clock.install();
-  // Turned so that no planet's shadow crosses the corner.
-  await page.addInitScript(() =>
-    Object.assign(window, { testing: { quality: 0.3, turned: -1.35 } }),
-  );
+  await page.addInitScript(() => {
+    // Turned so that no planet's shadow crosses the corner.
+    Object.assign(window, { testing: { quality: 0.3, turned: -1.35 }, skipped: 0 });
+    // Lets the test skip time. Playwright's own clock runs outside the browser's frames,
+    // where the canvas may already be cleared.
+    const real = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (draw) =>
+      real((now) => draw(now + (window as unknown as { skipped: number }).skipped));
+  });
   await live(page);
   const difference = (a: number[], b: number[]) =>
     Math.max(...blocks(a).map((value, i) => Math.abs(value - blocks(b)[i]!)));
@@ -219,7 +223,7 @@ test("a stroke in the sand shows, then fades", async ({ page }) => {
   await page.mouse.up();
   const marked = await read();
   expect(difference(clean, marked)).toBeGreaterThan(6);
-  await page.clock.fastForward(25_000);
+  await page.evaluate(() => Object.assign(window, { skipped: 25_000 }));
   expect(difference(clean, await read())).toBeLessThan(2);
 });
 
