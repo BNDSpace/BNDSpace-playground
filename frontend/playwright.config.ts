@@ -12,10 +12,12 @@ const server = (port: number, env: Record<string, string>) => ({
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  timeout: 20_000,
+  // CI draws the scene on two processors without graphics, many times slower.
+  timeout: process.env.CI ? 90_000 : 20_000,
+  expect: { timeout: process.env.CI ? 30_000 : 5_000 },
   forbidOnly: !!process.env.CI,
   // Software drawing takes every core it can get.
-  workers: process.env.CI ? 2 : 4,
+  workers: process.env.CI ? 1 : 4,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: "http://127.0.0.1:4181",

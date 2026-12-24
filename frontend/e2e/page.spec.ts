@@ -93,6 +93,7 @@ test("the stylesheet avoids what phones from 2021 don't know", async ({ page }) 
 });
 
 test("an unreachable Auth leaves the visitor in the lobby", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("link", { name: "登录" }).click();
   await expect(page.getByRole("status")).toHaveText("暂时连不上登录服务，稍后再试。");

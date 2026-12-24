@@ -49,6 +49,7 @@ for (const [reason, arrange] of Object.entries(reasons)) {
 }
 
 test("gives up when drawing is far too slow", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 300 });
   // Reports 400 ms for every frame to the real speed check.
   await page.addInitScript(() => {
     let now = performance.now();
